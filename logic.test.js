@@ -1,0 +1,6 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import * as L from './logic.js';
+const add = (s, pages, day, note = 'x') => L.read(s, { book: 'B', pages, note, day });
+test('pages move the train and trips wrap round', () => { let s = add(L.fresh(), 100, 1); assert.equal(L.journey(s).at, 'Agra'); assert.equal(L.journey(s).next, 'Gwalior'); assert.equal(L.journey(s).pagesLeft, 55); s = add(add(s, 1000, 1), 355, 1); assert.deepEqual([L.journey(s).trips, L.journey(s).km], [1, 0]); });
+test('bad input is refused', () => { for (const p of [0, -4, 'abc', 5000]) assert.throws(() => add(L.fresh(), p, 1)); assert.throws(() => L.read(L.fresh(), { book: ' ', pages: 3 })); });
+test('notes return later each time, or tomorrow if forgotten', () => { let s = add(L.fresh(), 5, 10); assert.equal(L.due(s, 10).length, 0); assert.equal(L.due(s, 11).length, 1); s = L.review(s, 1, true, 11); assert.equal(s.notes[0].due, 14); s = L.review(s, 1, false, 14); assert.equal(s.notes[0].due, 15); assert.equal(L.due(add(L.fresh(), 5, 1, ''), 9).length, 0); });
+test('a streak survives until the day is over', () => { const s = add(add(add(L.fresh(), 1, 4), 1, 5), 1, 6); assert.equal(L.streak(s, 6), 3); assert.equal(L.streak(s, 7), 3); assert.equal(L.streak(s, 8), 0); });
